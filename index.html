@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>ChatR1</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <style>
+    body { font-family: system-ui, sans-serif; }
+    
+    /* Configuração inteligente com persistência total da imagem de fundo do César */
+    .messages { 
+      background-image: url('https://i.im.ge/QMDNzED/1001050913.png');
+      background-size: contain;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-color: #0b0f19;
+      background-attachment: fixed;
+      position: relative;
+    }
+    
+    .messages::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: rgba(15, 23, 42, 0.25);
+      z-index: 0;
+    }
+
+    .messages > div {
+      position: relative;
+      z-index: 1;
+    }
+    
+    /* Ajuste milimétrico para travar a tela no tamanho do celular sem quebras */
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .menu-apagar {
+      animation: fadeIn 0.15s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body class="bg-gray-950 text-white flex flex-col justify-between h-screen overflow-hidden">
+
+  <!-- CONTEÚDO PRINCIPAL DO APP -->
+  <div class="w-full h-full flex flex-col overflow-hidden relative">
+
+    <!-- TELA DE CADASTRO / LOGIN -->
+    <div id="tela-cadastro" class="flex flex-col flex-1 justify-center items-center p-6 bg-gray-950 overflow-y-auto">
+      <div class="w-full max-w-md bg-gray-900 border border-gray-800 rounded-2xl p-8 shadow-xl">
+        <div class="text-center mb-8">
+          <div class="bg-green-600 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 text-3xl shadow-lg">
+            <i class="fa-solid fa-user-plus"></i>
+          </div>
+          <h2 id="titulo-autenticacao" class="text-2xl font-bold text-white">Criar Conta</h2>
+          <p id="subtitulo-autenticacao" class="text-sm text-gray-400 mt-1">Preencha os dados para acessar o ChatR1</p>
+        </div>
+
+        <form id="form-autenticacao" class="space-y-5">
+          <div id="container-nome">
+            <label class="block text-sm font-medium text-gray-300 mb-1">Nome Completo</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500">
+                <i class="fa-solid fa-user"></i>
+              </span>
+              <input id="cad-nome" type="text" placeholder="Seu nome" 
+                     class="w-full bg-gray-800 rounded-xl pl-11 pr-4 py-3 outline-none border border-gray-700 focus:border-green-500 text-white transition-all">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-300 mb-1">E-mail</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500">
+                <i class="fa-solid fa-envelope"></i>
+              </span>
+              <input id="cad-email" type="email" required placeholder="seu@email.com" 
+                     class="w-full bg-gray-800 rounded-xl pl-11 pr-4 py-3 outline-none border border-gray-700 focus:border-green-500 text-white transition-all">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-300 mb-1">Senha</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500">
+                <i class="fa-solid fa-lock"></i>
+              </span>
+              <input id="cad-senha" type="password" required placeholder="••••••••" 
+                     class="w-full bg-gray-800 rounded-xl pl-11 pr-4 py-3 outline-none border border-gray-700 focus:border-green-500 text-white transition-all">
+            </div>
+          </div>
+
+          <button id="btn-enviar-auth" type="submit" 
+                  class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-xl transition-all shadow-lg">
+            Cadastrar e Entrar
+          </button>
+        </form>
+
+        <div class="text-center mt-6">
+          <p id="texto-alternar-auth" class="text-sm text-gray-400">
+            Já tem uma conta? 
+            <button onclick="alternarModoAuth(true)" class="text-green-500 hover:underline font-medium ml-1">Entrar direto</button>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- HEADER PRINCIPAL -->
+    <div id="header-principal" class="hidden bg-green-700 p-4 flex items-center gap-3 shadow-md">
+      <h1 class="text-xl font-semibold">ChatR1</h1>
+      
+      <!-- Botão Configuração de Foto Ajustado para não deslogar -->
+      <button onclick="event.preventDefault(); document.getElementById('input-foto-perfil').click()" class="ml-auto text-lg bg-green-800 hover:bg-green-900 px-3 py-1.5 rounded-xl flex items-center gap-2 transition-all">
+        <i class="fa-solid fa-gear"></i> <span class="text-xs hidden sm:inline">Foto</span>
+      </button>
+      <input type="file" id="input-foto-perfil" accept="image/*" class="hidden" onchange="window.uploadFotoPerfilInvisivel(event)">
+
+      <button onclick="toggleTheme()" class="text-xl px-2">
+        <i id="theme-icon" class="fa-solid fa-moon"></i>
+      </button>
+    </div>
+
+    <!-- LISTA DE CONVERSAS DINÂMICA -->
+    <div id="lista" class="hidden flex-1 overflow-y-auto bg-gray-950">
+      <div class="p-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Conversas Disponíveis</div>
+      <div id="container-usuarios-lista"></div>
+    </div>
+
+    <!-- TELA DO CHAT -->
+    <div id="chat" class="hidden flex-col flex-1 h-full overflow-hidden">
+      
+      <!-- Header do Chat -->
+      <div class="bg-green-700 p-4 flex items-center gap-3 relative z-10 shadow-md flex-shrink-0">
+        <button onclick="voltar()" class="text-2xl mr-1">←</button>
+        <div id="chat-avatar-container">
+          <div id="chat-avatar-placeholder" class="w-10 h-10 rounded-full bg-green-900 flex items-center justify-center font-bold text-white shadow overflow-hidden background-cover"></div>
+        </div>
+        <div class="flex-1">
+          <p id="chat-nome" class="font-semibold leading-tight"></p>
+          <p id="chat-status" class="text-xs text-green-200 transition-all">online</p>
+        </div>
+      </div>
+
+      <!-- Mensagens (Área Central com Rolagem) -->
+      <div id="mensagens" class="flex-1 p-4 overflow-y-auto messages"></div>
+
+      <!-- Input de Mensagem (CORRIGIDO E TOTALMENTE FIXO NO RODAPÉ) -->
+      <div class="p-4 bg-gray-900 border-t border-gray-800 relative z-10 flex-shrink-0 pb-safe">
+        <div class="flex gap-3 items-center max-w-4xl mx-auto">
+          <input id="input-msg" type="text" placeholder="Digite sua mensagem..." 
+                 class="flex-1 bg-gray-800 rounded-full px-5 py-3 outline-none text-white focus:ring-2 focus:ring-green-600 transition-all text-[16px]">
+          <button onclick="enviarMensagemFirebase()" 
+                  class="bg-green-600 w-12 h-12 rounded-full flex items-center justify-center hover:bg-green-700 transition-all shadow-lg active:scale-95 flex-shrink-0">
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CONFIGURAÇÃO E INICIALIZAÇÃO DO FIREBASE (MÓDULO SEGURO) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.10.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, doc, deleteDoc, query, onSnapshot, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.10.0/firebase-firestore.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.10.0/firebase-auth.js";
+
+    // Suas chaves oficiais do r1assissp já embutidas perfeitamente aqui!
+    const firebaseConfig = {
+      apiKey: "AIzaSyCCwze4t3QoP9A2vIO_--g9fBXChYPbRvw",
+      authDomain: "r1assissp.firebaseapp.com",
+      projectId: "r1assissp",
+      storageBucket: "r1assissp.firebasestorage.app",
+      messagingSenderId: "462396199493",
+      appId: "1:462396199493:web:023ae47d43961eefce492c",
+      measurementId: "G-0YDDLGXQE1"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    let ouvinteMensagensAtivo = null;
+    let timeoutDigitandoLocal = null;
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        window.usuarioLogadoId = user.uid;
+        window.usuarioLogadoNome = user.displayName || "Usuário R1";
+        
+        await setDoc(doc(db, "users", user.uid), {
+          uid: user.uid,
+          nome: window.usuarioLogadoNome,
+          email: user.email,
+          status: "online",
+          lastSeen: new Date().getTime()
+        }, { merge: true });
+
+        onSnapshot(collection(db, "users"), (snapshot) => {
+          const listaUsuarios = [];
+          snapshot.forEach((doc) => {
+            const dados = doc.data();
+            if (dados.uid !== window.usuarioLogadoId) {
+              listaUsuarios.push(dados);
+            }
+          });
+          window.renderizarListaContatos(listaUsuarios);
+        });
+
+        window.irParaLista();
+      } else {
+        window.usuarioLogadoId = null;
+      }
+    });
+
+    document.getElementById('form-autenticacao').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const email = document.getElementById('cad-email').value.trim();
+      const senha = document.getElementById('cad-senha').value;
+      const nome = document.getElementById('cad-nome').value.trim();
+
+      try {
+        if (!window.isLoginMode) {
+          if (!nome) { alert("Por favor, digite seu nome."); return; }
+          const userCredential = await createUserWithEmailAndPassword(auth, email, senha);
+          await updateProfile(userCredential.user, { displayName: nome });
+          alert("Cadastro realizado com sucesso!");
+        } else {
+          await signInWithEmailAndPassword(auth, email, senha);
+        }
+      } catch (error) {
+        alert("Erro na Autenticação: " + error.message);
+      }
+    });
+
+    // Lógica Corrigida: Upload de foto estável que não reinicia o aplicativo
+    window.uploadFotoPerfilInvisivel = async function(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append('image', file);
+
+      try {
+        // Envia para o servidor de imagem gratuito
+        const resposta = await fetch('https://api.imgbb.com/1/upload?key=67fbb457e5e3b6e828a2a5ef59846200', {
+          method: 'POST',
+          body: formData
+        });
+        
+        const resultado = await resposta.json();
+        if (resultado.success) {
+          const urlDaFotoReal = resultado.data.url;
+          
+          // Salva no Firestore sem mexer no Auth para a tela não fechar
+          await updateDoc(doc(db, "users", window.usuarioLogadoId), {
+            fotoUrl: urlDaFotoReal
+          });
+          alert("Foto de perfil atualizada com sucesso!");
+        } else {
+          alert("Erro ao processar imagem da nuvem.");
+        }
+      } catch (error) {
+        console.error(error);
+        alert("Erro de comunicação com o servidor.");
+      }
+    };
+
+    window.abrirChatPrivado = function(outroUsuarioId, outroUsuarioNome) {
+      if (ouvinteMensagensAtivo) ouvinteMensagensAtivo();
+      
+      const salaId = window.usuarioLogadoId < outroUsuarioId ? `${window.usuarioLogadoId}_${outroUsuarioId}` : `${outroUsuarioId}_${window.usuarioLogadoId}`;
+      window.salaChatAtual = salaId;
+      window.idDoOutroNoChat = outroUsuarioId;
+
+      document.getElementById('header-principal').classList.add('hidden');
+      document.getElementById('lista').classList.add('hidden');
+      document.getElementById('chat').classList.remove('hidden');
+      document.getElementById('chat').classList.add('flex');
+      
+      document.getElementById('chat-nome').textContent = outroUsuarioNome;
+
+      onSnapshot(doc(db, "users", outroUsuarioId), (docSnap) => {
+        if(docSnap.exists()) {
+          const dados = docSnap.data();
+          const statusTxt = document.getElementById('chat-status');
+          const avatarContainer = document.getElementById('chat-avatar-placeholder');
+          
+          if (dados.fotoUrl) {
+            avatarContainer.innerHTML = `<img src="${dados.fotoUrl}" class="w-full h-full object-cover">`;
+          } else {
+            avatarContainer.innerHTML = outroUsuarioNome.charAt(0).toUpperCase();
+          }
+
+          if (dados.digitandoEm === salaId) {
+            statusTxt.textContent = "digitando...";
+            statusTxt.className = "text-xs text-green-300 italic font-medium animate-pulse";
+          } else if (dados.status === "online") {
+            statusTxt.textContent = "online";
+            statusTxt.className = "text-xs text-green-200";
+          } else {
+            const dataVisto = new Date(dados.lastSeen).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+            statusTxt.textContent = `visto por último às ${dataVisto}`;
+            statusTxt.className = "text-xs text-gray-300";
+          }
+        }
+      });
+
+      let primeiraCargaCompleta = false;
+      const mensagensRef = collection(db, "chats", salaId, "messages");
+
+      ouvinteMensagensAtivo = onSnapshot(query(mensagensRef), (snapshot) => {
+        const listaMensagens = [];
+        let temNovaMsgOutro = false;
+
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === "added") {
+            const dadosMsg = change.doc.data();
+            if (primeiraCargaCompleta && dadosMsg.senderId !== window.usuarioLogadoId) {
+              temNovaMsgOutro = true;
+            }
+            if (dadosMsg.senderId !== window.usuarioLogadoId && !dadosMsg.lida) {
+              updateDoc(doc(db, "chats", salaId, "messages", change.doc.id), { lida: true });
+            }
+          }
+        });
+
+        snapshot.forEach((doc) => {
+          listaMensagens.push({ idDoc: doc.id, ...doc.data() });
+        });
+
+        listaMensagens.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+        window.mensagens = listaMensagens;
+        window.renderMensagens();
+
+        if (temNovaMsgOutro) window.tocarSomNotificacao();
+        primeiraCargaCompleta = true;
+      });
+    };
+
+    window.enviarMensagemFirebase = async function() {
+      const input = document.getElementById('input-msg');
+      if (!input || !input.value.trim() || !window.salaChatAtual) return;
+
+      const textoMensagem = input.value.trim();
+      input.value = '';
+      
+      updateDoc(doc(db, "users", window.usuarioLogadoId), { digitandoEm: null });
+      const mensagensRef = collection(db, "chats", window.salaChatAtual, "messages");
+
+      try {
+        await addDoc(mensagensRef, {
+          senderId: window.usuarioLogadoId,
+          text: textoMensagem,
+          timestamp: new Date().getTime(),
+          time: new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}),
+          lida: false
+        });
+      } catch (error) {
+        console.error("Erro ao salvar mensagem: ", error);
+      }
+    };
+
+    window.notificarDigitando = function() {
+      if(!window.usuarioLogadoId || !window.salaChatAtual) return;
+      updateDoc(doc(db, "users", window.usuarioLogadoId), { digitandoEm: window.salaChatAtual });
+      
+      clearTimeout(timeoutDigitandoLocal);
+      timeoutDigitandoLocal = setTimeout(() => {
+        if (window.usuarioLogadoId) {
+          updateDoc(doc(db, "users", window.usuarioLogadoId), { digitandoEm: null });
+        }
+      }, 2000);
+    };
+
+    window.deletarDoFirebaseReal = async function(idDoc) {
+      try {
+        const docRef = doc(db, "chats", window.salaChatAtual, "messages", idDoc);
+        await deleteDoc(docRef);
+      } catch (error) {
+        console.error(error);
+      }
+    };
+
+    document.getElementById('input-msg').addEventListener('input', window.notificarDigitando);
+    document.getElementById('input-msg').addEventListener('keypress', (e) => {
+      if(e.key === 'Enter') window.enviarMensagemFirebase();
+    });
+  </script>
+
+  <!-- LÓGICA DE INTERFACE DO APLICATIVO -->
+  <script>
+    window.mensagens = [];
+    window.isLoginMode = false;
+    window.usuarioLogadoId = null;
+    window.mensagensDeletadasVisuais = [];
+    window.idMenuAbertoAtualmente = null;
+
+    window.tocarSomNotificacao = function() {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc1 = audioCtx.createOscillator();
+        const gain1 = audioCtx.createGain();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(587.33, audioCtx.currentTime);
+        gain1.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain1.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+        osc1.connect(gain1); gain1.connect(audioCtx.destination);
+        osc1.start(); osc1.stop(audioCtx.currentTime + 0.15);
+        setTimeout(() => {
+          const osc2 = audioCtx.createOscillator();
+          const gain2 = audioCtx.createGain();
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(880, audioCtx.currentTime);
+          gain2.gain.setValueAtTime(0.12, audioCtx.currentTime);
+          gain2.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+          osc2.connect(gain2); gain2.connect(audioCtx.destination);
+          osc2.start(); osc2.stop(audioCtx.currentTime + 0.2);
+        }, 80);
+      } catch (e) {}
+    };
+
+    window.renderizarListaContatos = function(usuarios) {
+      const container = document.getElementById('container-usuarios-lista');
+      if (!container) return;
+      container.innerHTML = '';
+
+      if(usuarios.length === 0) {
+        container.innerHTML = `<div class="p-4 text-sm text-gray-500 text-center">Nenhum outro usuário cadastrado no momento. Mande o link para alguém criar conta e aparecer aqui!</div>`;
+        return;
+      }
+
+      usuarios.forEach((u, index) => {
+        const cores = ['bg-blue-600', 'bg-red-600', 'bg-purple-600', 'bg-orange-600', 'bg-pink-600'];
+        const corSorteada = cores[index % cores.length];
+        const inicial = u.nome ? u.nome.charAt(0).toUpperCase() : 'U';
+
+        const item = document.createElement('div');
+        item.className = "p-4 border-b border-gray-800 hover:bg-gray-900 cursor-pointer flex items-center gap-3 transition-all";
+        item.onclick = () => window.abrirChatPrivado(u.uid, u.nome);
+
+        const avatarLayout = u.fotoUrl 
+          ? `<img src="${u.fotoUrl}" class="w-full h-full object-cover rounded-full">`
+          : inicial;
+
+        item.innerHTML = `
+          <div class="w-12 h-12 rounded-full ${u.fotoUrl ? '' : corSorteada} flex items-center justify-center font-bold text-white shadow relative">
+            ${avatarLayout}
+            <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-gray-950 ${u.status === 'online' ? 'bg-green-500' : 'bg-gray-500'}"></span>
+          </div>
+          <div class="flex-1">
+            <p class="font-medium text-white">${u.nome}</p>
+            <p class="text-xs text-gray-400 truncate">${u.status === 'online' ? 'Disponível no chat' : 'Offline'}</p>
+          </div>
+          <i class="fa-solid fa-chevron-right text-gray-600 text-xs"></i>
+        `;
+        container.appendChild(item);
+      });
+    };
+
+    window.toggleMenuOpcoes = function(idDoc) {
+      const menu = document.getElementById(`menu-${idDoc}`);
+      if (!menu) return;
+      if (window.idMenuAbertoAtualmente && window.idMenuAbertoAtualmente !== idDoc) {
+        const menuAnterior = document.getElementById(`menu-${window.idMenuAbertoAtualmente}`);
+        if (menuAnterior) menuAnterior.classList.add('hidden');
+      }
+      menu.classList.toggle('hidden');
+      window.idMenuAbertoAtualmente = menu.classList.contains('hidden') ? null : idDoc;
+    };
+
+    window.apagarParaMim = function(idDoc) {
+      window.mensagensDeletadasVisuais.push(idDoc);
+      window.renderMensagens();
+    };
+
+    window.apagarParaTodos = function(idDoc) {
+      if(confirm("Deseja apagar esta mensagem para todos os participantes?")) {
+        window.deletarDoFirebaseReal(idDoc);
+      }
+    };
+
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.msg-container')) {
+        if (window.idMenuAbertoAtualmente) {
+          const menu = document.getElementById('menu-' + window.idMenuAbertoAtualmente);
+          if (menu) menu.classList.add('hidden');
+          window.idMenuAbertoAtualmente = null;
+        }
+      }
+    });
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      const icon = document.getElementById('theme-icon');
+      if(icon) {
+        icon.classList.toggle('fa-moon');
+        icon.classList.toggle('fa-sun');
+      }
+    }
+
+    function alternarModoAuth(modoLogin) {
+      window.isLoginMode = modoLogin;
+      const containerNome = document.getElementById('container-nome');
+      const inputNome = document.getElementById('cad-nome');
+      const titulo = document.getElementById('titulo-autenticacao');
+      const subtitulo = document.getElementById('subtitulo-autenticacao');
+      const btnEnviar = document.getElementById('btn-enviar-auth');
+      const textoAlternar = document.getElementById('texto-alternar-auth');
+
+      if (modoLogin) {
+        containerNome.classList.add('hidden');
+        inputNome.removeAttribute('required');
+        titulo.textContent = "Fazer Login";
+        subtitulo.textContent = "Insira suas credenciais para acessar o ChatR1";
+        btnEnviar.textContent = "Entrar";
+        textoAlternar.innerHTML = `Não tem uma conta? <button onclick="alternarModoAuth(false)" class="text-green-500 hover:underline font-medium ml-1">Criar conta</button>`;
+      } else {
+        containerNome.classList.remove('hidden');
+        inputNome.setAttribute('required', 'true');
+        titulo.textContent = "Criar Conta";
+        subtitulo.textContent = "Preencha os dados para acessar o ChatR1";
+        btnEnviar.textContent = "Cadastrar e Entrar";
+        textoAlternar.innerHTML = `Já tem uma conta? <button onclick="alternarModoAuth(true)" class="text-green-500 underline font-medium ml-1">Entrar direto</button>`;
+      }
+    }
+
+    function irParaLista() {
+      document.getElementById('tela-cadastro').classList.add('hidden');
+      document.getElementById('tela-cadastro').classList.remove('flex');
+      document.getElementById('header-principal').classList.remove('hidden');
+      document.getElementById('lista').classList.remove('hidden');
+    }
+
+    function voltar() {
+      document.getElementById('header-principal').classList.remove('hidden');
+      document.getElementById('lista').classList.remove('hidden');
+      document.getElementById('chat').classList.add('hidden');
+      document.getElementById('chat').classList.remove('flex');
+    }
+
+    window.renderMensagens = function() {
+      const container = document.getElementById('mensagens');
+      if (!container) return;
+      container.innerHTML = '';
+
+      window.mensagens.forEach(m => {
+        if (window.mensagensDeletadasVisuais.includes(m.idDoc)) return;
+
+        const ehMeu = (m.senderId === window.usuarioLogadoId);
+        const div = document.createElement('div');
+        div.className = `flex mb-4 ${ehMeu ? 'justify-end' : 'justify-start'} msg-container relative`;
+        
+        let iconesCheck = '<i class="fa-solid fa-check opacity-40 ml-1"></i>'; 
+        if (ehMeu && m.lida) {
+          iconesCheck = '<i class="fa-solid fa-check-double text-blue-400 ml-1"></i>';
+        } else if (ehMeu && !m.lida) {
+          iconesCheck = '<i class="fa-solid fa-check-double opacity-40 ml-1"></i>';
+        }
+
+        div.innerHTML = `
+          <div class="max-w-[75%] p-3 rounded-2xl ${ehMeu ? 'bg-green-600 text-white rounded-tr-none' : 'bg-gray-800 text-white rounded-tl-none'} relative shadow-md group">
+            
+            <button onclick="event.stopPropagation(); window.toggleMenuOpcoes('${m.idDoc}')" class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity text-xs text-gray-300 hover:text-white pl-2">
+              <i class="fa-solid fa-chevron-down"></i>
+            </button>
+
+            <p class="break-words pr-4 text-[15px]">${m.text}</p>
+            <div class="text-[10px] opacity-60 text-right mt-1 flex items-center justify-end">
+              <span>${m.time || ''}</span>
+              ${ehMeu ? iconesCheck : ''}
+            </div>
+            
+            <div id="menu-${m.idDoc}" class="hidden menu-apagar absolute ${ehMeu ? 'right-0' : 'left-0'} mt-2 w-40 bg-gray-900 border border-gray-700 rounded-xl shadow-xl z-50 overflow-hidden text-sm">
+              <button onclick="window.apagarParaMim('${m.idDoc}')" class="w-full text-left px-4 py-2.5 hover:bg-gray-800 text-white flex items-center gap-2">
+                <i class="fa-solid fa-eye-slash text-gray-400 text-xs"></i> Apagar para mim
+              </button>
+              ${ehMeu ? `
+              <button onclick="window.apagarParaTodos('${m.idDoc}')" class="w-full text-left px-4 py-2.5 hover:bg-gray-800 text-red-400 font-medium border-t border-gray-800 flex items-center gap-2">
+                <i class="fa-solid fa-trash text-red-400 text-xs"></i> Apagar para todos
+              </button>
+              ` : ''}
+            </div>
+
+          </div>
+        `;
+        container.appendChild(div);
+      });
+      container.scrollTop = container.scrollHeight;
+    }
+
+    window.onload = () => {
+      window.renderMensagens();
+    };
+  </script>
+</body>
+</html>
